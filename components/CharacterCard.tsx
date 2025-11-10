@@ -82,7 +82,8 @@ const CharacterCard: React.FC<CharacterCardProps> = ({ character, onFocusCharact
                 {Object.entries(character.skills).map(([skillName, attribute]) => (
                   <div key={skillName} className="flex justify-between">
                     <span className="text-gray-400" title={`Baseado em ${attribute}`}>{skillName}:</span>
-                    <span className="font-semibold text-gray-200">({attribute.substring(0, 3)})</span>
+                    {/* FIX: Cast `attribute` to string to resolve TypeScript error where it was inferred as 'unknown'. */}
+                    <span className="font-semibold text-gray-200">({(attribute as string).substring(0, 3)})</span>
                   </div>
                 ))}
               </div>

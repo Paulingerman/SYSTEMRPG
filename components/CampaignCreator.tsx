@@ -55,6 +55,7 @@ const CampaignCreator: React.FC<CampaignCreatorProps> = ({ onCreateCampaign, onB
         story: generatedStory,
         system: generatedSystem,
         characters: [],
+        npcs: [],
       };
       onCreateCampaign(newCampaign);
     } else {

@@ -48,6 +48,7 @@ const ActionResolver: React.FC<ActionResolverProps> = ({ character, storyContext
     }
   };
 
+  const selectedAbility = character.abilities?.find(a => a.id === selectedAbilityId);
   const isButtonDisabled = !selectedAbilityId || !targetName.trim() || isLoading;
 
   return (
@@ -84,6 +85,13 @@ const ActionResolver: React.FC<ActionResolverProps> = ({ character, storyContext
                 </option>
                 ))}
             </select>
+            {selectedAbility && (selectedAbility.cost || selectedAbility.cooldown) && (
+              <div className="mt-2 text-xs text-purple-300 font-mono bg-gray-800 p-2 rounded-md">
+                {selectedAbility.cost && <span>Custo: {selectedAbility.cost}</span>}
+                {selectedAbility.cost && selectedAbility.cooldown && <span className="mx-2">|</span>}
+                {selectedAbility.cooldown && <span>Recarga: {selectedAbility.cooldown}</span>}
+              </div>
+            )}
         </div>
       </div>
 

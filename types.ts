@@ -14,6 +14,7 @@ export interface Campaign {
   story: string;
   system: SystemRules;
   characters: Character[];
+  npcs: NPC[];
 }
 
 export interface SystemRules {
@@ -37,6 +38,13 @@ export interface Ability {
   cooldown?: string;
 }
 
+export interface StatusEffect {
+  id: string;
+  name: string;
+  duration: number; // in turns, -1 for indefinite
+  icon: string; // emoji
+}
+
 export interface Character {
   id: string;
   name: string;
@@ -47,6 +55,7 @@ export interface Character {
   abilities?: Ability[];
   hp: number;
   maxHp: number;
+  statusEffects?: StatusEffect[];
 }
 
 export interface NPC {
@@ -55,6 +64,9 @@ export interface NPC {
   hp: number;
   maxHp: number;
   abilitiesDescription?: string;
+  backstory?: string;
+  attributes?: Record<string, number>;
+  statusEffects?: StatusEffect[];
 }
 
 export type Combatant = (Character | NPC) & {

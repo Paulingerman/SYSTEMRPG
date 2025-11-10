@@ -1,6 +1,6 @@
 
 import { GoogleGenAI, Type } from "@google/genai";
-import { SystemRules } from '../types';
+import { SystemRules, NPC } from '../types';
 
 const API_KEY = process.env.API_KEY;
 
@@ -48,6 +48,7 @@ const systemGenerationSchema = {
     required: ["systemName", "description", "attributes", "dice", "skillCheckRule"]
 };
 
+
 export const generateStory = async (prompt: string): Promise<string> => {
     try {
         const response = await ai.models.generateContent({
@@ -77,6 +78,136 @@ export const generateSystem = async (prompt: string): Promise<SystemRules | null
         return parsedJson as SystemRules;
     } catch (error) {
         console.error("Error generating system:", error);
+        return null;
+    }
+};
+
+export const generateNpc = async (name: string, prompt: string, system: SystemRules): Promise<Partial<NPC> | null> => {
+    try {
+        const attributeProperties = system.attributes.reduce((acc, attr) => {
+            acc[attr.name] = { 
+                type: Type.INTEGER,
+                description: `Valor numérico para o atributo ${attr.name}, entre 8 e 18.`
+            };
+            return acc;
+        }, {} as Record<string, { type: Type; description: string }>);
+
+        const dynamicNpcSchema = {
+            type: Type.OBJECT,
+            properties: {
+                maxHp: { type: Type.INTEGER, description: "Um valor numérico para os pontos de vida máximos do NPC, apropriado para seu conceito." },
+                abilitiesDescription: { type: Type.STRING, description: "Uma descrição textual das habilidades ou táticas de combate do NPC." },
+                backstory: { type: Type.STRING, description: "Uma história de fundo curta e concisa para o NPC, com 2-3 frases." },
+                attributes: {
+                    type: Type.OBJECT,
+                    description: "Um objeto contendo os valores numéricos para os atributos do sistema de jogo.",
+                    properties: attributeProperties,
+                    required: system.attributes.map(a => a.name)
+                }
+            },
+            required: ["maxHp", "abilitiesDescription", "backstory", "attributes"]
+        };
+
+        const generationPrompt = `Gere um NPC para um RPG de mesa.
+        - Nome: "${name}"
+        - Conceito: "${prompt}"
+        - Regras do Sistema: Os valores para os atributos do sistema devem variar de 8 (fraco) a 18 (muito forte).
+        - Tarefa: Preencha os detalhes do NPC de acordo com o esquema JSON fornecido. Crie uma história de fundo curta, uma descrição de suas habilidades de combate e um valor apropriado para seus pontos de vida máximos (maxHp).`;
+
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: generationPrompt,
+            config: {
+                responseMimeType: "application/json",
+                responseSchema: dynamicNpcSchema
+            }
+        });
+        
+        const jsonText = response.text.trim();
+        const parsedJson = JSON.parse(jsonText);
+        
+        const npcData: Partial<NPC> = {
+            name: name,
+            maxHp: parsedJson.maxHp,
+            hp: parsedJson.maxHp, // Começa com vida cheia
+            abilitiesDescription: parsedJson.abilitiesDescription,
+            backstory: parsedJson.backstory,
+            attributes: parsedJson.attributes,
+            statusEffects: [],
+        };
+        return npcData;
+    } catch (error) {
+        console.error("Error generating NPC:", error);
+        return null;
+    }
+};
+
+export const generateNpcsFromStory = async (story: string, system: SystemRules): Promise<NPC[] | null> => {
+    try {
+        const attributeProperties = system.attributes.reduce((acc, attr) => {
+            acc[attr.name] = { 
+                type: Type.INTEGER,
+                description: `Valor numérico para o atributo ${attr.name}, entre 8 e 18.`
+            };
+            return acc;
+        }, {} as Record<string, { type: Type; description: string }>);
+
+        const dynamicNpcListSchema = {
+            type: Type.ARRAY,
+            description: "Uma lista de todos os NPCs identificados no texto da história.",
+            items: {
+                type: Type.OBJECT,
+                properties: {
+                    name: { type: Type.STRING, description: "O nome do NPC identificado no texto." },
+                    maxHp: { type: Type.INTEGER, description: "Pontos de vida máximos, baseados em sua descrição na história." },
+                    abilitiesDescription: { type: Type.STRING, description: "Descrição textual de suas habilidades ou táticas, inferida da história." },
+                    backstory: { type: Type.STRING, description: "Uma história de fundo curta (2-3 frases) inferida do texto da história." },
+                    attributes: {
+                        type: Type.OBJECT,
+                        description: "Valores numéricos para os atributos do sistema de jogo.",
+                        properties: attributeProperties,
+                        required: system.attributes.map(a => a.name)
+                    }
+                },
+                required: ["name", "maxHp", "abilitiesDescription", "backstory", "attributes"]
+            }
+        };
+
+        const generationPrompt = `Analise o seguinte texto de uma história de RPG:
+        ---
+        ${story}
+        ---
+        Sua tarefa é identificar todos os Personagens Não-Jogadores (NPCs) mencionados na história. Para cada NPC que você encontrar, extraia seu nome e qualquer descrição ou contexto fornecido.
+        Com base nessas informações, gere uma ficha de NPC completa para cada um, seguindo o esquema JSON fornecido.
+        Os valores dos atributos devem variar de 8 (fraco) a 18 (muito forte), dependendo da descrição do NPC na história.
+        Se um personagem parece ser um personagem de jogador (mencionado como parte de um grupo de aventureiros, por exemplo), ignore-o. Foque apenas em personagens que parecem ser controlados pelo Mestre do Jogo.
+        Retorne uma lista de objetos JSON, um para cada NPC identificado. Se nenhum NPC for encontrado, retorne uma lista vazia.`;
+
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: generationPrompt,
+            config: {
+                responseMimeType: "application/json",
+                responseSchema: dynamicNpcListSchema
+            }
+        });
+        
+        const jsonText = response.text.trim();
+        const parsedNpcs: any[] = JSON.parse(jsonText);
+
+        return parsedNpcs.map(npcData => ({
+            id: `npc-${new Date().toISOString()}-${Math.random()}`,
+            name: npcData.name,
+            maxHp: npcData.maxHp,
+            hp: npcData.maxHp,
+            abilitiesDescription: npcData.abilitiesDescription,
+            backstory: npcData.backstory,
+            attributes: npcData.attributes,
+            statusEffects: [],
+        }));
+
+    } catch (error) {
+        console.error("Error generating NPCs from story:", error);
         return null;
     }
 };

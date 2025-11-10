@@ -127,6 +127,7 @@ const CharacterSheetEditor: React.FC<CharacterSheetEditorProps> = ({ system, onA
       abilities: finalAbilities,
       maxHp: finalMaxHp,
       hp: finalMaxHp, // Personagem começa com vida cheia
+      statusEffects: [],
     };
     onAddCharacter(newCharacter);
     localStorage.removeItem(DRAFT_STORAGE_KEY); // Limpa o rascunho após salvar
@@ -318,7 +319,7 @@ const CharacterSheetEditor: React.FC<CharacterSheetEditorProps> = ({ system, onA
           </fieldset>
 
           <fieldset>
-            <legend className="text-lg font-medium text-gray-300 mb-2">Testes de Pericia</legend>
+            <legend className="text-lg font-medium text-gray-300 mb-2">Perícias</legend>
             <div className="space-y-3">
               {skills.map((skill) => (
                 <div key={skill.id} className="flex items-center gap-2 animate-fade-in">
@@ -345,7 +346,7 @@ const CharacterSheetEditor: React.FC<CharacterSheetEditorProps> = ({ system, onA
               ))}
             </div>
             <button type="button" onClick={handleAddSkill} className="mt-3 text-sm text-purple-400 hover:text-purple-300 font-semibold">
-              + Adicionar Teste de Pericia
+              + Adicionar Perícia
             </button>
           </fieldset>
           

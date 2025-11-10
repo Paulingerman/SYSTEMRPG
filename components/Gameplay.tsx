@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Campaign, Character } from '../types';
+import { Campaign, Character, NPC } from '../types';
 import DiceRoller from './DiceRoller';
 import CharacterSheetEditor from './CharacterSheetEditor';
 import CharacterCard from './CharacterCard';
 import CombatTracker from './CombatTracker';
 import { UserGroupIcon } from './icons';
+import { generateNpcsFromStory } from '../services/geminiService';
 
 interface GameplayProps {
   campaign: Campaign;
@@ -17,12 +18,18 @@ const Gameplay: React.FC<GameplayProps> = ({ campaign, onUpdateCampaign, onExit 
   const [editableStory, setEditableStory] = useState(campaign.story);
   const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
   const [focusedCharacterId, setFocusedCharacterId] = useState<string | null>(null);
+  const [isGeneratingNpcs, setIsGeneratingNpcs] = useState(false);
   
   const handleAddCharacter = (newCharacter: Character) => {
     const updatedCampaign = {
       ...campaign,
       characters: [...campaign.characters, newCharacter],
     };
+    onUpdateCampaign(updatedCampaign);
+  };
+
+  const handleUpdateNpcs = (updatedNpcs: NPC[]) => {
+    const updatedCampaign = { ...campaign, npcs: updatedNpcs };
     onUpdateCampaign(updatedCampaign);
   };
 
@@ -55,6 +62,27 @@ const Gameplay: React.FC<GameplayProps> = ({ campaign, onUpdateCampaign, onExit 
     setFocusedCharacterId(characterId);
   };
 
+  const handleGenerateNpcsFromStory = async () => {
+    setIsGeneratingNpcs(true);
+    const generatedNpcs = await generateNpcsFromStory(editableStory, campaign.system);
+    setIsGeneratingNpcs(false);
+
+    if (generatedNpcs && generatedNpcs.length > 0) {
+        const currentNpcNames = (campaign.npcs || []).map(npc => npc.name.toLowerCase());
+        const newNpcsToAdd = generatedNpcs.filter(
+            newNpc => !currentNpcNames.includes(newNpc.name.toLowerCase())
+        );
+
+        if (newNpcsToAdd.length > 0) {
+            const updatedCampaign = {
+                ...campaign,
+                npcs: [...(campaign.npcs || []), ...newNpcsToAdd],
+            };
+            onUpdateCampaign(updatedCampaign);
+        }
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
       {/* Main Content: Story */}
@@ -69,13 +97,23 @@ const Gameplay: React.FC<GameplayProps> = ({ campaign, onUpdateCampaign, onExit 
           className="prose prose-invert prose-lg max-w-none text-gray-300 whitespace-pre-wrap bg-gray-900/50 rounded-md p-4 flex-grow w-full focus:ring-purple-500 focus:border-purple-500 min-h-[50vh]"
           aria-label="História da Campanha"
         />
-        <div className="mt-4 flex justify-end items-center gap-4">
-            {showSaveConfirmation && (
-              <span className="text-green-400 animate-fade-in">Jogo salvo com sucesso!</span>
-            )}
-            <button onClick={handleSaveGame} className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg">
-                Salvar Jogo
+        <div className="mt-4 flex justify-between items-center gap-4">
+            <button 
+                onClick={handleGenerateNpcsFromStory} 
+                disabled={isGeneratingNpcs}
+                className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg disabled:bg-gray-600 flex items-center justify-center gap-2"
+            >
+                {isGeneratingNpcs && <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>}
+                {isGeneratingNpcs ? 'Analisando...' : 'Analisar História para NPCs'}
             </button>
+            <div className="flex items-center gap-4">
+                {showSaveConfirmation && (
+                <span className="text-green-400 animate-fade-in">Jogo salvo com sucesso!</span>
+                )}
+                <button onClick={handleSaveGame} className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg">
+                    Salvar Jogo
+                </button>
+            </div>
         </div>
       </div>
 
@@ -103,11 +141,14 @@ const Gameplay: React.FC<GameplayProps> = ({ campaign, onUpdateCampaign, onExit 
         
         <CombatTracker
           characters={campaign.characters}
+          npcs={campaign.npcs || []}
+          onUpdateNpcs={handleUpdateNpcs}
           storyContext={editableStory}
           onActionResolved={handleActionResolved}
           onCharacterUpdate={handleCharacterUpdate}
           focusedCharacterId={focusedCharacterId}
           onFocusHandled={() => setFocusedCharacterId(null)}
+          system={campaign.system}
         />
 
         <DiceRoller dice={campaign.system.dice} />
