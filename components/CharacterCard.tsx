@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Character } from '../types';
+import { TargetIcon } from './icons';
 
 interface CharacterCardProps {
   character: Character;
+  onFocusCharacter?: (characterId: string) => void;
 }
 
-const CharacterCard: React.FC<CharacterCardProps> = ({ character }) => {
+const CharacterCard: React.FC<CharacterCardProps> = ({ character, onFocusCharacter }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   
   const hpPercentage = character.maxHp > 0 ? (character.hp / character.maxHp) * 100 : 0;
@@ -17,9 +19,23 @@ const CharacterCard: React.FC<CharacterCardProps> = ({ character }) => {
         className="w-full text-left p-3 flex justify-between items-center"
         aria-expanded={isExpanded}
       >
-        <div>
-          <p className="font-bold text-purple-300 text-lg">{character.name}</p>
-          <p className="text-sm text-gray-400">Jogador: {character.playerName}</p>
+        <div className="flex items-center gap-2">
+           {onFocusCharacter && (
+            <button 
+              onClick={(e) => {
+                e.stopPropagation(); // Impede que o acordeão abra/feche
+                onFocusCharacter(character.id);
+              }}
+              title={`Focar em ${character.name} no combate`}
+              className="text-gray-400 hover:text-purple-400 transition-colors"
+            >
+              <TargetIcon className="h-5 w-5" />
+            </button>
+          )}
+          <div>
+            <p className="font-bold text-purple-300 text-lg">{character.name}</p>
+            <p className="text-sm text-gray-400">Jogador: {character.playerName}</p>
+          </div>
         </div>
         <svg
           className={`h-6 w-6 text-gray-400 transform transition-transform duration-200 ${
@@ -79,7 +95,14 @@ const CharacterCard: React.FC<CharacterCardProps> = ({ character }) => {
               <ul className="space-y-2 text-sm">
                 {character.abilities.map(ability => (
                   <li key={ability.id}>
-                    <p className="font-semibold text-gray-200">{ability.name}</p>
+                    <p className="font-semibold text-gray-200">
+                      {ability.name}
+                      {(ability.cost || ability.cooldown) && (
+                        <span className="ml-2 text-xs font-mono text-purple-300">
+                          {ability.cost && `[${ability.cost}]`} {ability.cooldown && `(${ability.cooldown})`}
+                        </span>
+                      )}
+                    </p>
                     <p className="text-gray-400 pl-2">{ability.description}</p>
                   </li>
                 ))}

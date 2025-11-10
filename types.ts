@@ -33,6 +33,8 @@ export interface Ability {
   id: string;
   name: string;
   description: string;
+  cost?: string;
+  cooldown?: string;
 }
 
 export interface Character {
@@ -52,6 +54,7 @@ export interface NPC {
   name: string;
   hp: number;
   maxHp: number;
+  abilitiesDescription?: string;
 }
 
 export type Combatant = (Character | NPC) & {

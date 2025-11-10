@@ -16,6 +16,7 @@ const Gameplay: React.FC<GameplayProps> = ({ campaign, onUpdateCampaign, onExit 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editableStory, setEditableStory] = useState(campaign.story);
   const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
+  const [focusedCharacterId, setFocusedCharacterId] = useState<string | null>(null);
   
   const handleAddCharacter = (newCharacter: Character) => {
     const updatedCampaign = {
@@ -50,6 +51,10 @@ const Gameplay: React.FC<GameplayProps> = ({ campaign, onUpdateCampaign, onExit 
     onUpdateCampaign(updatedCampaign);
   };
 
+  const handleFocusCharacter = (characterId: string) => {
+    setFocusedCharacterId(characterId);
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
       {/* Main Content: Story */}
@@ -81,7 +86,11 @@ const Gameplay: React.FC<GameplayProps> = ({ campaign, onUpdateCampaign, onExit 
           <div className="space-y-4 max-h-80 overflow-y-auto pr-2">
             {campaign.characters.length > 0 ? (
               campaign.characters.map(char => (
-                <CharacterCard key={char.id} character={char} />
+                <CharacterCard 
+                  key={char.id} 
+                  character={char} 
+                  onFocusCharacter={handleFocusCharacter}
+                />
               ))
             ) : (
               <p className="text-gray-400 italic">Nenhum personagem adicionado ainda.</p>
@@ -97,6 +106,8 @@ const Gameplay: React.FC<GameplayProps> = ({ campaign, onUpdateCampaign, onExit 
           storyContext={editableStory}
           onActionResolved={handleActionResolved}
           onCharacterUpdate={handleCharacterUpdate}
+          focusedCharacterId={focusedCharacterId}
+          onFocusHandled={() => setFocusedCharacterId(null)}
         />
 
         <DiceRoller dice={campaign.system.dice} />

@@ -101,3 +101,29 @@ export const generateActionOutcome = async (
         return `Ocorreu um erro ao tentar resolver a ação de ${characterName}.`;
     }
 };
+
+export const generateNpcActionOutcome = async (
+    npcName: string,
+    npcAbilitiesDescription: string | undefined,
+    targetName: string,
+    storyContext: string
+): Promise<string> => {
+    let prompt: string;
+
+    if (npcAbilitiesDescription && npcAbilitiesDescription.trim() !== '') {
+        prompt = `Em uma campanha de RPG, o NPC hostil '${npcName}' ataca '${targetName}'. O NPC tem as seguintes capacidades: "${npcAbilitiesDescription}". Baseado no contexto da história ("${storyContext.slice(-1000)}"), escolha a ação mais apropriada para o NPC e descreva o resultado de forma narrativa e impactante. Não apenas liste a ação, descreva o que acontece.`;
+    } else {
+        prompt = `Em uma campanha de RPG, o NPC hostil '${npcName}' ataca '${targetName}'. O contexto atual da história é: "${storyContext.slice(-1000)}". Descreva o ataque do NPC de forma narrativa e emocionante, sendo criativo sobre como ele ataca.`;
+    }
+
+    try {
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: prompt,
+        });
+        return response.text;
+    } catch (error) {
+        console.error("Error generating NPC action outcome:", error);
+        return `Ocorreu um erro ao tentar resolver a ação de ${npcName}.`;
+    }
+};

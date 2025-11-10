@@ -23,7 +23,7 @@ const CharacterSheetEditor: React.FC<CharacterSheetEditorProps> = ({ system, onA
   const [skills, setSkills] = useState<{ id: number; name: string; attribute: string }[]>([]);
   const [nextSkillId, setNextSkillId] = useState(0);
   
-  const [abilities, setAbilities] = useState<{ id: number; name: string; description: string }[]>([]);
+  const [abilities, setAbilities] = useState<{ id: number; name: string; description: string; cost: string; cooldown: string }[]>([]);
   const [nextAbilityId, setNextAbilityId] = useState(0);
 
   // Efeito para carregar o rascunho do localStorage ao montar o componente
@@ -111,6 +111,8 @@ const CharacterSheetEditor: React.FC<CharacterSheetEditorProps> = ({ system, onA
         id: `${new Date().toISOString()}-${ability.id}`,
         name: ability.name.trim(),
         description: ability.description.trim(),
+        cost: ability.cost.trim() || undefined,
+        cooldown: ability.cooldown.trim() || undefined,
     }));
 
     const finalMaxHp = parseInt(maxHp, 10) || 0;
@@ -191,11 +193,11 @@ const CharacterSheetEditor: React.FC<CharacterSheetEditorProps> = ({ system, onA
   };
   
   const handleAddAbility = () => {
-    setAbilities([...abilities, { id: nextAbilityId, name: '', description: '' }]);
+    setAbilities([...abilities, { id: nextAbilityId, name: '', description: '', cost: '', cooldown: '' }]);
     setNextAbilityId(nextAbilityId + 1);
   };
 
-  const handleAbilityChange = (id: number, field: 'name' | 'description', value: string) => {
+  const handleAbilityChange = (id: number, field: 'name' | 'description' | 'cost' | 'cooldown', value: string) => {
     setAbilities(
       abilities.map(ability =>
         ability.id === id ? { ...ability, [field]: value } : ability
@@ -349,28 +351,54 @@ const CharacterSheetEditor: React.FC<CharacterSheetEditorProps> = ({ system, onA
           
            <fieldset>
             <legend className="text-lg font-medium text-gray-300 mb-2">Habilidades / Ações</legend>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {abilities.map((ability) => (
-                <div key={ability.id} className="p-3 bg-gray-900/50 rounded-md animate-fade-in space-y-2">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Nome da Habilidade (Ex: Bola de Fogo)"
-                      value={ability.name}
-                      onChange={(e) => handleAbilityChange(ability.id, 'name', e.target.value)}
-                      className="flex-grow p-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                    />
-                    <button type="button" onClick={() => handleRemoveAbility(ability.id)} className="text-red-500 hover:text-red-400 p-1 rounded-full hover:bg-red-500/10 text-xl font-bold flex-shrink-0">
+                <div key={ability.id} className="p-4 bg-gray-900/50 rounded-lg border border-gray-700 animate-fade-in space-y-3 relative">
+                   <button type="button" onClick={() => handleRemoveAbility(ability.id)} className="absolute top-2 right-2 text-red-500 hover:text-red-400 p-1 rounded-full hover:bg-red-500/10 text-2xl font-bold leading-none">
                       &times;
                     </button>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                     <div className="md:col-span-3">
+                        <label className="text-sm font-medium text-gray-400">Nome da Habilidade</label>
+                        <input
+                            type="text"
+                            placeholder="Ex: Bola de Fogo"
+                            value={ability.name}
+                            onChange={(e) => handleAbilityChange(ability.id, 'name', e.target.value)}
+                            className="mt-1 w-full p-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                        />
+                    </div>
+                    <div>
+                        <label className="text-sm font-medium text-gray-400">Custo</label>
+                        <input
+                            type="text"
+                            placeholder="Ex: 10 Mana"
+                            value={ability.cost}
+                            onChange={(e) => handleAbilityChange(ability.id, 'cost', e.target.value)}
+                            className="mt-1 w-full p-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                        />
+                    </div>
+                     <div>
+                        <label className="text-sm font-medium text-gray-400">Recarga</label>
+                        <input
+                            type="text"
+                            placeholder="Ex: 3 Rodadas"
+                            value={ability.cooldown}
+                            onChange={(e) => handleAbilityChange(ability.id, 'cooldown', e.target.value)}
+                            className="mt-1 w-full p-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                        />
+                    </div>
                   </div>
-                  <textarea
-                    placeholder="Descrição da Habilidade (O que ela faz?)"
-                    value={ability.description}
-                    onChange={(e) => handleAbilityChange(ability.id, 'description', e.target.value)}
-                    rows={2}
-                    className="w-full p-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-purple-500 focus:border-purple-500"
-                  />
+                  <div>
+                    <label className="text-sm font-medium text-gray-400">Descrição</label>
+                    <textarea
+                        placeholder="O que esta habilidade faz?"
+                        value={ability.description}
+                        onChange={(e) => handleAbilityChange(ability.id, 'description', e.target.value)}
+                        rows={2}
+                        className="mt-1 w-full p-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-purple-500 focus:border-purple-500"
+                    />
+                  </div>
                 </div>
               ))}
             </div>
