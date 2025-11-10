@@ -1,0 +1,5 @@
+{
+  "name": "Mestre de RPG Gemini",
+  "description": "Um sistema de gerenciamento de campanhas de RPG onde um Mestre de Jogo pode usar IA para gerar histórias, criar sistemas de jogo personalizados e gerenciar as fichas de personagens dos jogadores para uma jogabilidade imersiva.",
+  "requestFramePermissions": []
+}
